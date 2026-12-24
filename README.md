@@ -96,23 +96,22 @@ The app takes a picture of the game window with **Windows Graphics Capture** and
 - **No tracking.** The app contacts nothing but your Discord webhook.
 
 <details>
-<summary><b>VirusTotal: 4 of 67</b></summary>
+<summary><b>VirusTotal: 3 of 69</b></summary>
 
 <br>
 
-Scanned on December 25, 2026. Four engines flag this version, and the other 63 detected nothing, including Kaspersky, BitDefender, ESET and Malwarebytes.
+Version 1.0.1, scanned on December 25, 2026. Three engines flag it, and the other 66 detected nothing, including Microsoft, Kaspersky, BitDefender, ESET and Malwarebytes.
 
 | Engine | Label |
 |---|---|
-| Microsoft | `Trojan:Win32/Wacatac.B!ml` |
-| Bkav Pro | `W32.Malware.19381A15` |
+| Bkav Pro | `W32.Malware.D619AAC2` |
 | SecureAge | `Malicious` |
 | Tamiza | `ML:MSIL/Generic.T5` |
 
-Because of the Microsoft label, Windows may block or remove the download. The app is new and unsigned, takes pictures of a window and can click, which is a likely reason for generic labels like these. The full source is here, so you can check it and build it yourself.
+Microsoft flagged version 1.0.0, but not this one. The app is new and unsigned, takes pictures of a window and can click, which is a likely reason for generic labels like these. The full source is here, so you can check it and build it yourself.
 
-- [Full report for this version](https://www.virustotal.com/gui/file/b29e65953e7dde79488694dc3c8dafe40f77c423bbcadebceee0ad2d00b83926)
-- SHA-256: `b29e65953e7dde79488694dc3c8dafe40f77c423bbcadebceee0ad2d00b83926`
+- [Full report for this version](https://www.virustotal.com/gui/file/8b1f296d95c6940161f73681bbacdd54effc4ae30b8722a6132920e85d326b77)
+- SHA-256: `8b1f296d95c6940161f73681bbacdd54effc4ae30b8722a6132920e85d326b77`
 
 </details>
 
