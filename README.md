@@ -8,7 +8,7 @@
 ![C#](https://img.shields.io/badge/C%23-.NET%20Framework%204-FF703D?style=flat-square&labelColor=090C11)
 ![Dependencies](https://img.shields.io/badge/dependencies-none-E8EFF7?style=flat-square&labelColor=090C11)
 
-[**Download**](https://github.com/1alipede/Cultivation-Watcher/releases/latest) · [Quick Start](#quick-start) · [Alerts](#discord-alerts) · [Anti AFK](#anti-afk) · [How It Works](#how-it-works) · [Privacy](#privacy-and-security) · [Build](#build-from-source)
+[**Download**](https://github.com/1alipede/Cultivation-Watcher/releases/latest) · [Quick Start](#quick-start) · [Webhook](#create-a-webhook) · [Alerts](#discord-alerts) · [Anti AFK](#anti-afk) · [How It Works](#how-it-works) · [Privacy](#privacy-and-security) · [Build](#build-from-source)
 
 <img src="docs/preview.gif" alt="The window while it watches Qi, then Physique, and then sees the training stop" width="352">
 
@@ -28,13 +28,27 @@
 
 ## Quick Start
 
-1. Create a webhook in Discord: **Channel Settings → Integrations → Webhooks → New Webhook → Copy Webhook URL**. Use a private channel, because the pictures show your game chat.
+1. [Create a webhook](#create-a-webhook) in Discord and copy its link.
 2. [**Download the app**](https://github.com/1alipede/Cultivation-Watcher/releases/latest), open it and paste the link into **Webhook Link**.
 3. Enter your **Discord ID** if you want to be pinged. To copy it, turn on **Developer Mode** in Discord, right-click your name and choose **Copy User ID**.
 4. Press **Send a Test**, then **Start**.
 
 > [!TIP]
 > Zoom in until you can easily read the gains yourself, and close the game's menus. The app reads the same picture that you see.
+
+## Create a Webhook
+
+A webhook is a link that lets the app post messages in one Discord channel. You need a server where you have the **Manage Webhooks** permission. Your own server always works: press **+** in the server list, then **Create My Own**.
+
+1. Make a **private channel** that only you can see. The pictures show your game, and that includes its chat.
+2. Point at the channel and press the gear, **Edit Channel**.
+3. Open **Integrations**, then **Webhooks**.
+4. Press **New Webhook**. Click the new webhook to open it, and change its name if you like.
+5. Press **Copy Webhook URL**.
+6. Paste it into **Webhook Link** in the app and press **Send a Test**. A test message appears in your channel.
+
+> [!CAUTION]
+> Keep the link secret. Anyone who has it can post in your channel. If it leaks, delete the webhook in the same place and create a new one.
 
 ## The Eye
 
