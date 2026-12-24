@@ -8,7 +8,7 @@
 ![C#](https://img.shields.io/badge/C%23-.NET%20Framework%204-FF703D?style=flat-square&labelColor=090C11)
 ![Dependencies](https://img.shields.io/badge/dependencies-none-E8EFF7?style=flat-square&labelColor=090C11)
 
-[Quick Start](#quick-start) · [Alerts](#discord-alerts) · [Anti AFK](#anti-afk) · [How It Works](#how-it-works) · [Privacy](#privacy-and-security) · [Build](#build-from-source)
+[**Download**](https://github.com/1alipede/Cultivation-Watcher/releases/latest) · [Quick Start](#quick-start) · [Alerts](#discord-alerts) · [Anti AFK](#anti-afk) · [How It Works](#how-it-works) · [Privacy](#privacy-and-security) · [Build](#build-from-source)
 
 <img src="docs/preview.gif" alt="The window while it watches Qi, then Physique, and then sees the training stop" width="352">
 
@@ -29,7 +29,7 @@
 ## Quick Start
 
 1. Create a webhook in Discord: **Channel Settings → Integrations → Webhooks → New Webhook → Copy Webhook URL**. Use a private channel, because the pictures show your game chat.
-2. Open `Cultivation Watcher.exe` and paste the link into **Webhook Link**.
+2. [**Download the app**](https://github.com/1alipede/Cultivation-Watcher/releases/latest), open it and paste the link into **Webhook Link**.
 3. Enter your **Discord ID** if you want to be pinged. To copy it, turn on **Developer Mode** in Discord, right-click your name and choose **Copy User ID**.
 4. Press **Send a Test**, then **Start**.
 
