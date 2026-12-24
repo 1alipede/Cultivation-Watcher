@@ -206,6 +206,22 @@ class Test
         {
             // Pictures of the window in every state, without showing it.
             Application.EnableVisualStyles();
+            // Counted here. Otherwise Windows shows a message and waits for a click.
+            var errors = new List<string>(); Application.ThreadException += (s, e) => errors.Add(e.Exception.ToString());
+            Action<int> pump = n => { for (; n > 0; n--) { Application.DoEvents(); Thread.Sleep(50); } };
+            using (App gone = new App()) { IntPtr h = gone.Handle; }
+            pump(20); Is(string.Join("\n", errors), "", "nothing ticks after the window is gone"); errors.Clear();
+            // The cross of the window, pressed with real messages, while the clock runs and Start is on.
+            foreach (bool on in new[] { false, true })
+            {
+                App w = new App { StartPosition = FormStartPosition.Manual, Location = new Point(-3000, 0), ShowInTaskbar = false }; w.Show(); pump(6);
+                var own = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+                if (on) { ((TextBox)typeof(App).GetField("link", own).GetValue(w)).Text = "https://discord.com/api/webhooks/123456789012345678/" + new string('a', 68); ((TextBox)typeof(App).GetField("ping", own).GetValue(w)).Text = ""; typeof(App).GetMethod("Toggle", own).Invoke(w, null); pump(30); }
+                float k = (float)typeof(App).GetField("k", own).GetValue(w); IntPtr at = (IntPtr)(((int)(22 * k) << 16) | (int)(413 * k));
+                SendMessage(w.Handle, 0x200, IntPtr.Zero, at); SendMessage(w.Handle, 0x201, (IntPtr)1, at); SendMessage(w.Handle, 0x202, IntPtr.Zero, at);
+                pump(30); Is(w.IsDisposed + string.Join("\n", errors), "True", on ? "closes while it watches" : "closes"); errors.Clear();
+            }
+            File.Delete(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "settings.txt"));
             DateTime now = DateTime.Now;
             var states = new Dictionary<string, State> {
                 { "idle", null },
@@ -213,6 +229,7 @@ class Test
                 { "physique", new State { Text = "Cultivating.", Good = true, Seen = true, View = View.Gain, Gain = "+137.8Sx Physique", Kind = "Physique", LastGain = now.AddSeconds(-14) } },
                 { "unclear", new State { Text = "Cultivating.", Good = true, Seen = true, View = View.Gain, Kind = "Physique", LastGain = now } },
                 { "stopped", new State { Text = "Not cultivating. Discord does not know this webhook link.", View = View.NoGain, Gain = "+137.8Sx Physique", Kind = "Physique", LastGain = now.AddSeconds(-75), Alerted = true, Alerts = 1 } },
+                { "hidden", new State { Text = "Roblox is minimized. Open its window.", View = View.Minimized, Gain = "+34.2Sx Qi", Kind = "Qi", LastGain = now.AddSeconds(-3) } },
                 { "minimized", new State { Text = "Roblox is minimized. Open its window. Alert sent.", View = View.Minimized, Gain = "+34.2Sx Qi", Kind = "Qi", LastGain = now.AddSeconds(-90), Alerted = true, Alerts = 2 } } };
             // The buttons, with a link that does not exist. Nothing is sent, because it stops long before the first alert.
             using (App w = new App())
@@ -239,6 +256,10 @@ class Test
                 Is(get("runner") == null && get("state") == null && (int)get("lookCount") == before, true, "stopped, and nothing comes later");
                 Is(new Settings(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "settings.txt")).Link.EndsWith("aaa"), true, "the link is saved");
                 File.Delete(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "settings.txt"));
+                // A gain was just seen, so no alert is out yet. The eye must not look as if it could see.
+                Func<View, bool, string> look = (v, alerted) => { w.Preview(new State { Text = "", View = v, Gain = "+34.2Sx Qi", Kind = "Qi", LastGain = DateTime.Now, Alerted = alerted }); typeof(App).GetMethod("Tick", Own).Invoke(w, null); return ((Eye)get("eye")).Mood.ToString(); };
+                Is(look(View.Minimized, false), "Blind", "minimized: blind at once"); Is(look(View.Closed, false), "Alarm", "closed: alarm at once");
+                Is(look(View.NoGain, false), "Watching", "no gain yet: still watching"); Is(look(View.NoGain, true), "Alarm", "stopped: alarm"); Is(look(View.Gain, false), "Watching", "gains: watching");
                 w.Preview(states["physique"]);
                 using (Bitmap b = new Bitmap(w.Width, w.Height))
                 {
@@ -255,6 +276,7 @@ class Test
                 put(eye(EyeMood.Asleep, 1)); put(eye(EyeMood.Watching, 1.5)); put(eye(EyeMood.Watching, 4.5)); put(eye(EyeMood.Watching, .08)); put(eye(EyeMood.Alarm, 1.2)); put(eye(EyeMood.Blind, 1));
                 b.Save(Path.Combine(a[1], "eyes.png"));
             }
+            Is(string.Join("\n", errors), "", "no error on the way");
             foreach (var one in states)
                 using (App w = new App()) using (Bitmap b = new Bitmap(w.Width, w.Height))
                 {

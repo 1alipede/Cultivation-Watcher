@@ -9,6 +9,10 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 
+[assembly: System.Reflection.AssemblyTitle("Cultivation Watcher")]
+[assembly: System.Reflection.AssemblyProduct("Cultivation Watcher")]
+[assembly: System.Reflection.AssemblyVersion("1.0.1.0")]
+
 /// <summary>What the user filled in. The webhook link is saved so that only this Windows user can read it.</summary>
 public class Settings
 {
@@ -145,6 +149,9 @@ public class State
     /// <summary>The next click against the idle kick, or null when that is off.</summary>
     public DateTime? NextClick;
     public bool ClickFails;
+    /// <summary>The game cannot be seen at all. The window shows that at once, although the alert waits.</summary>
+    public bool Hidden { get { return View == View.Minimized || View == View.Closed; } }
+    public bool Alarm { get { return Alerted || Hidden; } }
 }
 
 /// <summary>Looks at the game once a second until it is stopped.</summary>
@@ -210,7 +217,7 @@ public class Runner
                     string alertText = unsent != null ? unsent : watch.Alerted ? (arrived ? "Alert sent." : "Sending the alert…") : null;
                     string text = trouble != null ? trouble : view == View.Closed ? "Roblox is not open." : view == View.Minimized ? "Roblox is minimized. Open its window."
                         : seen != null || quiet < 5 && lastGain != null ? (lastGain == null ? "Cultivating." : "Cultivating: " + lastGain) : watch.Alerted ? "Not cultivating." : "No gain seen for " + quiet + " seconds.";
-                    tell(new State { Text = alertText == null ? text : text + " " + alertText, Good = quiet < 5 && alertText == null, View = view, Gain = lastGain, Kind = steady.Kind,
+                    tell(new State { Text = alertText == null ? text : text + " " + alertText, Good = quiet < 5 && alertText == null && view != View.Minimized && view != View.Closed, View = view, Gain = lastGain, Kind = steady.Kind,
                         LastGain = watch.LastGain, Alerted = watch.Alerted, Alerts = alerts, Seen = seen != null, NextClick = Afk.Next, ClickFails = Afk.Fails });
                 } while (!stop.WaitOne(1000));
         }

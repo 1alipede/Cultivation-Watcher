@@ -185,7 +185,7 @@ public class App : Form
         start.Click += (s, e) => Toggle();
         test.Click += (s, e) => TryOut();
         FormClosing += (s, e) => { clock.Stop(); if (runner != null) runner.Stop(); };
-        Disposed += (s, e) => { eye.Free(); tip.Dispose(); };
+        Disposed += (s, e) => { clock.Dispose(); if (runner != null) runner.Stop(); eye.Free(); tip.Dispose(); };
         clock.Tick += (s, e) => Tick();
         // Slower while another window, such as the game, is in use.
         clock.Start();
@@ -196,7 +196,7 @@ public class App : Form
     {
         double past = clock.Interval / 1000.0;
         bool hidden = WindowState == FormWindowState.Minimized;
-        if (eye.Tick(past, state != null && state.Alerted ? (state.View == View.Minimized ? EyeMood.Blind : EyeMood.Alarm) : runner != null || state != null ? EyeMood.Watching : EyeMood.Asleep))
+        if (eye.Tick(past, state != null && state.Alarm ? (state.View == View.Minimized ? EyeMood.Blind : EyeMood.Alarm) : runner != null || state != null ? EyeMood.Watching : EyeMood.Asleep))
         {
             // On the taskbar too: 1 is the large icon, 0 the small one.
             SendMessage(Handle, 0x80, (IntPtr)1, eye.ToIcon(SystemInformation.IconSize.Width));
@@ -254,7 +254,7 @@ public class App : Form
     Color Mood()
     {
         if (state == null) return runner == null ? Ink.Dim : Ink.Qi;
-        if (state.Alerted) return state.View == View.Minimized ? Ink.Warn : Ink.Bad;
+        if (state.Alarm) return state.View == View.Minimized ? Ink.Warn : Ink.Bad;
         return state.Kind == "Physique" ? Ink.Physique : Ink.Qi;
     }
 
@@ -325,7 +325,7 @@ public class App : Form
     /// <summary>The ring is full right after a gain, and empty when the alert goes out.</summary>
     void Ring(Graphics g, Color mood)
     {
-        bool on = runner != null || state != null, alarm = state != null && state.Alerted;
+        bool on = runner != null || state != null, alarm = state != null && state.Alarm;
         double quiet = state == null ? 0 : (DateTime.Now - state.LastGain).TotalSeconds;
         double left = !on ? 0 : state == null ? 1 : alarm ? 0 : Math.Max(0, 1 - quiet / seconds.Number);
         double beat = .5 + .5 * Math.Sin(turn * (alarm ? 6 : 2));

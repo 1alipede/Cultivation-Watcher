@@ -45,7 +45,7 @@ The eye in the window and on the taskbar shows the state at a glance.
 | **Asleep** | **Watching** | **Alarm** | **Blind** |
 | Not started | Blinks and looks around | You stopped, or Roblox closed | Roblox is minimized |
 
-**Alarm** and **Blind** appear when the alert goes out, after the time you set in **Alert After**. Until then the eye stays on **Watching**.
+The eye changes at once when Roblox is minimized or closed. When your gains stop, it changes with the alert, after the time you set in **Alert After**.
 
 ## Discord Alerts
 
