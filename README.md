@@ -92,14 +92,14 @@ The app takes a picture of the game window with **Windows Graphics Capture** and
 - **No tracking.** The app contacts nothing but your Discord webhook.
 
 <details>
-<summary><b>VirusTotal: 2 of 70</b></summary>
+<summary><b>VirusTotal</b></summary>
 
 <br>
 
-Two engines, Bkav Pro and Tamiza, flag the file with generic labels. The other 68 detected nothing, including Microsoft, Kaspersky, Bitdefender and ESET. The app is new and unsigned, takes pictures of a window and can click, and that can be enough for a generic warning. The full source is here, so you can check it and build it yourself.
+The app is new and unsigned, takes pictures of a window and can click. That can be enough for a generic warning from a few engines. The full source is here, so you can check it and build it yourself.
 
-- [Full report](https://www.virustotal.com/gui/file/558613cebc2abba26ba7ae35091786d1c730b7210b8278b34e9e9c833ba4cbda)
-- SHA-256: `558613cebc2abba26ba7ae35091786d1c730b7210b8278b34e9e9c833ba4cbda`
+- [Full report for this version](https://www.virustotal.com/gui/file/b29e65953e7dde79488694dc3c8dafe40f77c423bbcadebceee0ad2d00b83926)
+- SHA-256: `b29e65953e7dde79488694dc3c8dafe40f77c423bbcadebceee0ad2d00b83926`
 
 </details>
 

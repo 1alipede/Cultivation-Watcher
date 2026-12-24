@@ -178,7 +178,7 @@ public class Runner
         {
             Reader reader = new Reader();
             Watch watch = new Watch(DateTime.Now, TimeSpan.FromSeconds(seconds));
-            string lastGain = null, kind = null;
+            Steady steady = new Steady();
             int alerts = 0;
             using (GameWindow game = new GameWindow(process))
                 do
@@ -200,7 +200,8 @@ public class Runner
                         }
                     }
                     catch (Exception e) { view = View.NoGain; game.Dispose(); trouble = "Could not look at the game: " + e.Message; }
-                    if (seen != null) { lastGain = Popups.Exact(seen) ?? lastGain; kind = Popups.Kind(seen) ?? kind; }
+                    if (seen != null) steady.Add(seen);
+                    string lastGain = steady.Gain;
                     Alert alert = watch.Look(DateTime.Now, view);
                     if (alert != Alert.None && alert != Alert.Back) alerts++;
                     if (alert != Alert.None) Send(Sender.Message(alert, lost, lastGain, watch.LastGain, seconds, ping), last == null ? null : Picture(last, view == View.Closed || view == View.Minimized ? "The last picture I took, at " + taken.ToString("h:mm:ss tt", System.Globalization.CultureInfo.InvariantCulture) : null));
@@ -208,8 +209,8 @@ public class Runner
                     int quiet = (int)(DateTime.Now - watch.LastGain).TotalSeconds;
                     string alertText = unsent != null ? unsent : watch.Alerted ? (arrived ? "Alert sent." : "Sending the alert…") : null;
                     string text = trouble != null ? trouble : view == View.Closed ? "Roblox is not open." : view == View.Minimized ? "Roblox is minimized. Open its window."
-                        : quiet < 5 && lastGain != null ? "Cultivating: " + lastGain : watch.Alerted ? "Not cultivating." : "No gain seen for " + quiet + " seconds.";
-                    tell(new State { Text = alertText == null ? text : text + " " + alertText, Good = quiet < 5 && alertText == null, View = view, Gain = lastGain, Kind = kind,
+                        : seen != null || quiet < 5 && lastGain != null ? (lastGain == null ? "Cultivating." : "Cultivating: " + lastGain) : watch.Alerted ? "Not cultivating." : "No gain seen for " + quiet + " seconds.";
+                    tell(new State { Text = alertText == null ? text : text + " " + alertText, Good = quiet < 5 && alertText == null, View = view, Gain = lastGain, Kind = steady.Kind,
                         LastGain = watch.LastGain, Alerted = watch.Alerted, Alerts = alerts, Seen = seen != null, NextClick = Afk.Next, ClickFails = Afk.Fails });
                 } while (!stop.WaitOne(1000));
         }

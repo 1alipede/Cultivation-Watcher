@@ -221,7 +221,7 @@ public class Reader
             using (Bitmap b = Cut(game, part, way.Scale * fit, way.Look)) found = Lines(b).Where(Popups.IsGain).ToList();
             if (found.Count == 0) continue;
             ways.Remove(way); ways.Insert(0, way);
-            return found.FirstOrDefault(l => Popups.Exact(l) != null) ?? found[0];
+            return found.FirstOrDefault(l => Popups.Exact(l, null) != null) ?? found.FirstOrDefault(l => Popups.Exact(l, "Qi") != null) ?? found[0];
         }
         return null;
     }

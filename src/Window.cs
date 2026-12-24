@@ -356,8 +356,8 @@ public class App : Form
         }
         if (flash > .03) using (Pen p = new Pen(Ink.Fade(mood, flash * .8), 2)) g.DrawEllipse(p, Round((float)(116 + 20 * (1 - flash))));
 
-        string big = !on ? "IDLE" : state == null ? "LINKING" : alarm ? (state.View == View.Closed ? "NO GAME" : state.View == View.Minimized ? "NO VIEW" : "STOPPED") : state.Gain == null ? "WAITING" : state.Gain.Split(' ')[0];
-        string small = !on ? "NOT WATCHING" : state == null ? "FINDING THE GAME" : alarm ? "FOR " + Long(quiet) : state.Kind == null ? "FOR A GAIN" : state.Kind.ToUpperInvariant();
+        string big = !on ? "IDLE" : state == null ? "LINKING" : alarm ? (state.View == View.Closed ? "NO GAME" : state.View == View.Minimized ? "NO VIEW" : "STOPPED") : state.Gain == null ? (state.Seen || state.Kind != null ? "TRAINING" : "WAITING") : state.Gain.Split(' ')[0];
+        string small = !on ? "NOT WATCHING" : state == null ? "FINDING THE GAME" : alarm ? "FOR " + Long(quiet) : state.Kind == null ? (state.Seen ? "GAIN SEEN" : "FOR A GAIN") : state.Kind.ToUpperInvariant();
         // A soft shade, so that the letters stand out from the sign and the sparks.
         using (GraphicsPath p = new GraphicsPath())
         {

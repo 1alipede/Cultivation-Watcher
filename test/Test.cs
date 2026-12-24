@@ -129,7 +129,16 @@ class Test
         foreach (string s in new[] { "+34.2Sx Qi", "+3A.2Sx Qi", "+34.2SX\u2022Qiv", "+34 2Sx-Qiv", "+34.2SXlOi", "+44.4SXAQi", "-i 2Sx.Qi", "+120K Physique", "+104.6Sx \u2022Physique", "+ 10416Sx 'Physique", "+125 5SX Rhysique", "+1.5Oc Physique", "+22.6Sx" }) Is(Popups.IsGain(s), true, s);
         foreach (string s in new[] { "Drops +", "True Immortal 100%", "Returns in 15:25", "Summon now 149", "+1 Jade", "+2 Spirit Stone", "+1 Token", "+3 Demon Core", "Loose Immortal", "Project Soul", "231.3Oc/231.3Oc", "+1 Beast Core", "+25% Physique", "2x Physique", "a ay: x2 Physique", "Server 2x Physique", "1.5x Physique gain for everyone in this", "9.1 x Physique gain", "+25% Qi, +50% Physique, +15% Drop Luck", "+251, Qi. +50%, Physique. +1 l)rop IIICk..", "Physique x250M", "Qi Gain 100K", "" }) Is(Popups.IsGain(s), false, s);
         Is(Popups.Kind("+138SX Phvsiquc") + Popups.Kind("+34.2SX�Qiv") + Popups.Kind("+188Sx") + Popups.Kind("+ 135SX l'hssi("), "PhysiqueQiPhysique", "kind");
-        Is(Popups.Exact("6) +34.2Sx Qi t"), "+34.2Sx Qi", "exact"); Is(Popups.Exact("+3A.2Sx Qi"), null, "not exact");
+        foreach (string[] p in new[] {
+            new[] { "6) +34.2Sx Qi t", "+34.2Sx Qi" }, new[] { "+5.5TQi", "+5.5T Qi" }, new[] { "S +5.5T Qi", "+5.5T Qi" }, new[] { "+1.48SX Phvsiquc.", "+1.48Sx Physique" }, new[] { "+ 138Sx Physique", "+138Sx Physique" },
+            new[] { "+91.9SX Phy*que", "+91.9Sx Physique" }, new[] { "+551 9SX Physiqtr", "+551.9Sx Physique" }, new[] { "+92SxPhysique", "+92Sx Physique" }, new[] { "+92SX 'Physique", "+92Sx Physique" }, new[] { "+3A.2Sx Qi", null }, new[] { "+ 10416Sx 'Physique", null }, new[] { "+188,Sx", null } })
+            Is(Popups.Exact(p[0], null), p[1], "exact: " + p[0]);
+        Is(Popups.Exact("+188,Sx", "Physique"), "+188Sx Physique", "only the number, but it is known what");
+        Steady steady = new Steady(); Is(steady.Gain, null, "nothing yet");
+        steady.Add("+9ZSx Physiqtr"); Is(steady.Gain + steady.Kind, "Physique", "seen, but no clear number");
+        foreach (string l in new[] { "+5.5TQi", "+5.5TQi", "+5.5To", "+53TQi" }) steady.Add(l);
+        Is(steady.Gain, "+5.5T Qi", "one wrong digit does not show"); foreach (string l in new[] { "+6TQi", "+6TQi", "+6TQi" }) steady.Add(l); Is(steady.Gain, "+6T Qi", "a new gain shows soon");
+        steady.Add("+92SX Physique"); Is(steady.Gain, "+92Sx Physique", "from Qi to Physique");
         Is(Webhook.IsLink("https://discord.com/api/webhooks/123/ab_c-D"), true, "link"); Is(Webhook.IsLink("https://discord.com.evil.test/api/webhooks/123/abc"), false, "other site");
         Is(Webhook.IsLink("https://discord.com/channels/1/2"), false, "channel link");
         Is(Webhook.Body("a", "b", 1, ""), "{\"username\":\"Cultivation Watcher\",\"allowed_mentions\":{\"parse\":[]},\"embeds\":[{\"title\":\"a\",\"description\":\"b\",\"color\":1}]}", "body");
@@ -202,6 +211,7 @@ class Test
                 { "idle", null },
                 { "qi", new State { Text = "Cultivating.", Good = true, Seen = true, View = View.Gain, Gain = "+34.2Sx Qi", Kind = "Qi", LastGain = now, NextClick = now.AddSeconds(280) } },
                 { "physique", new State { Text = "Cultivating.", Good = true, Seen = true, View = View.Gain, Gain = "+137.8Sx Physique", Kind = "Physique", LastGain = now.AddSeconds(-14) } },
+                { "unclear", new State { Text = "Cultivating.", Good = true, Seen = true, View = View.Gain, Kind = "Physique", LastGain = now } },
                 { "stopped", new State { Text = "Not cultivating. Discord does not know this webhook link.", View = View.NoGain, Gain = "+137.8Sx Physique", Kind = "Physique", LastGain = now.AddSeconds(-75), Alerted = true, Alerts = 1 } },
                 { "minimized", new State { Text = "Roblox is minimized. Open its window. Alert sent.", View = View.Minimized, Gain = "+34.2Sx Qi", Kind = "Qi", LastGain = now.AddSeconds(-90), Alerted = true, Alerts = 2 } } };
             // The buttons, with a link that does not exist. Nothing is sent, because it stops long before the first alert.

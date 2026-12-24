@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Text.RegularExpressions;
 
 /// <summary>What one look at the game showed.</summary>
@@ -91,18 +93,48 @@ public static class Popups
         @"\+\s?\d[\d.,\s]*" + Ending + @"(?:(?![a-z])|(?=[^\w%]{0,3}" + Word + "))" +
         @"|\+\s?\d[\d.,\s]*[a-z]{2,3}[^\w%]{0,3}(?:" + Word + @"|[o0]i\b)" +
         @"|\d\s?" + Ending + @"[^\w%]{0,3}" + Word, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-    static readonly Regex Clean = new Regex(@"\+\d+(?:\.\d+)?[A-Z][a-z]?\s?(?:Qi|Physique)\b");
+    /// <summary>The endings that the game uses, spelled its way.</summary>
+    static readonly string[] Endings = { "K", "M", "B", "T", "Qa", "Qd", "Sx", "Sp", "Oc", "No", "Dc" };
+    // The reader sometimes turns the dot into a space.
+    static readonly Regex Number = new Regex(@"\+\s?(\d{1,3})(?:[.,\s](\d{1,2}))?[.,]?\s?(k|m|b|t|qa|qd|sx|sp|oc|no|dc)(?![a-z]{3})|\+\s?(\d{1,3})(?:[.,\s](\d{1,2}))?[.,]?\s?(k|m|b|t|qa|qd|sx|sp|oc|no|dc)[^\w%]{0,3}(?=" + Word + ")", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     static readonly Regex Lost = new Regex(@"disconnected|reconnect|error code", RegexOptions.IgnoreCase);
 
     public static bool IsGain(string line) { return Gain.IsMatch(line); }
-    /// <summary>The gain in full, only when it was read without a mistake. Otherwise null.</summary>
-    public static string Exact(string line) { Match m = Clean.Match(line); return m.Success ? m.Value : null; }
+    /// <summary>The gain, such as "+137.8Sx Physique", or null when the number is not clear. `known`: Qi or Physique, for when only the number was read.</summary>
+    public static string Exact(string line, string known)
+    {
+        Match m = Number.Match(line);
+        string kind = Kind(line) ?? known;
+        if (!m.Success || kind == null) return null;
+        int at = m.Groups[1].Success ? 1 : 4;
+        string end = Endings.First(e => string.Equals(e, m.Groups[at + 2].Value, StringComparison.OrdinalIgnoreCase));
+        return "+" + m.Groups[at].Value + (m.Groups[at + 1].Success ? "." + m.Groups[at + 1].Value : "") + end + " " + kind;
+    }
     /// <summary>Qi, Physique, or null when only the number was read.</summary>
     public static string Kind(string line)
     {
         return Regex.IsMatch(line, "ph|hys|hss|siq", RegexOptions.IgnoreCase) ? "Physique" : Regex.IsMatch(line, @"qi", RegexOptions.IgnoreCase) ? "Qi" : null;
     }
     public static bool IsDisconnected(string text) { return Lost.IsMatch(text); }
+}
+
+/// <summary>Shows the gain that was read most often lately, so that one wrong digit does not show.</summary>
+public class Steady
+{
+    readonly List<string> last = new List<string>();
+    /// <summary>Qi or Physique, as last read.</summary>
+    public string Kind { get; private set; }
+    public string Gain { get { return last.Count == 0 ? null : last.GroupBy(g => g).OrderByDescending(g => g.Count()).ThenByDescending(g => last.LastIndexOf(g.Key)).First().Key; } }
+    public void Add(string line)
+    {
+        string kind = Popups.Kind(line);
+        // From Qi to Physique, or back: the old number means nothing now.
+        if (kind != null && kind != Kind) { last.Clear(); Kind = kind; }
+        string gain = Popups.Exact(line, Kind);
+        if (gain == null) return;
+        last.Add(gain);
+        if (last.Count > 5) last.RemoveAt(0);
+    }
 }
 
 public static class Webhook
