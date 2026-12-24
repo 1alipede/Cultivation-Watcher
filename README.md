@@ -1,0 +1,136 @@
+<div align="center">
+
+<img src="docs/banner.png" alt="Cultivation Watcher" width="100%">
+
+**Watches your training in Tale of Cultivation and tells you on Discord the moment your gains stop.**
+
+![Windows](https://img.shields.io/badge/Windows-11-4FD8FF?style=flat-square&labelColor=090C11)
+![C#](https://img.shields.io/badge/C%23-.NET%20Framework%204-FF703D?style=flat-square&labelColor=090C11)
+![Dependencies](https://img.shields.io/badge/dependencies-none-E8EFF7?style=flat-square&labelColor=090C11)
+
+[Quick Start](#quick-start) · [Alerts](#discord-alerts) · [Anti AFK](#anti-afk) · [How It Works](#how-it-works) · [Privacy](#privacy-and-security) · [Build](#build-from-source)
+
+<img src="docs/preview.gif" alt="The window while it watches Qi, then Physique, and then sees the training stop" width="352">
+
+</div>
+
+## Features
+
+| | |
+|---|---|
+| **Qi and Physique** | Reads the gains that float above your character |
+| **In the background** | Works while other windows cover the game, as long as it is not minimized |
+| **Discord alerts** | A ping with a picture of your game when something is wrong |
+| **Anti AFK** | An optional right-click before the 20-minute idle kick |
+| **Energy ring** | Full after each gain, empty when the alert goes out |
+| **Living eye** | Shows on the taskbar whether you are training |
+| **Stay on top** | Pin the window above all others |
+
+## Quick Start
+
+1. Create a webhook in Discord: **Channel Settings → Integrations → Webhooks → New Webhook → Copy Webhook URL**. Use a private channel, because the pictures show your game chat.
+2. Open `Cultivation Watcher.exe` and paste the link into **Webhook Link**.
+3. Enter your **Discord ID** if you want to be pinged. To copy it, turn on **Developer Mode** in Discord, right-click your name and choose **Copy User ID**.
+4. Press **Send a Test**, then **Start**.
+
+> [!TIP]
+> Zoom in until you can easily read the gains yourself, and close the game's menus. The app reads the same picture that you see.
+
+## The Eye
+
+The eye in the window and on the taskbar shows the state at a glance.
+
+| <img src="docs/eye-asleep.png" width="72"> | <img src="docs/eye-watching.png" width="72"> | <img src="docs/eye-alarm.png" width="72"> | <img src="docs/eye-blind.png" width="72"> |
+|:---:|:---:|:---:|:---:|
+| **Asleep** | **Watching** | **Alarm** | **Blind** |
+| Not started | Blinks and looks around | You stopped, or Roblox closed | Roblox is minimized |
+
+## Discord Alerts
+
+<img src="docs/alerts.png" alt="The six messages that the app sends to Discord" width="100%">
+
+| Alert | When | Ping |
+|---|---|:---:|
+| **You Stopped Cultivating** | No gain for 15 to 300 seconds, as you choose | Yes |
+| **Roblox Disconnected** | The game shows a disconnect message | Yes |
+| **I Cannot See the Game** | Roblox is minimized | Yes |
+| **Roblox Is Closed** | The game is not open | Yes |
+| **Cultivating Again** | The gains are back | No |
+
+While you stay stopped, it reminds you every 5 minutes, up to 3 times.
+
+## Anti AFK
+
+Off until you turn it on. Choose 1 to 18 minutes.
+
+- It uses a **right-click**, because a left click could press a button in the game.
+- The countdown starts over while you play, so it does not click then.
+- If you use another window, it waits for a short pause. Then the game comes to the front for about a third of a second, and your window and mouse go back to where they were.
+- It runs only after you press **Start**, and not while the game is minimized.
+
+> [!WARNING]
+> Roblox or the game may not allow automatic clicking. Check the rules first. You use this at your own risk.
+
+## How It Works
+
+```mermaid
+flowchart LR
+    A[Game window] -->|picture about once a second| B[Windows text reader]
+    B --> C{Gain found?}
+    C -->|yes| D[Ring fills up]
+    C -->|no, for too long| E[Discord webhook]
+    D --> A
+```
+
+The app takes a picture of the game window with **Windows Graphics Capture** and reads it with the **OCR that is built into Windows**. It tries several color filters, because Qi is light blue and Physique is orange. Two readings within 10 seconds count as a gain, so a single mistake does not matter.
+
+## Privacy and Security
+
+- **It does not touch the game.** It does not read or change game memory, and it injects nothing.
+- **Pictures are not saved.** Only the newest one is kept in memory. A picture leaves your PC only with an alert or a test, and only to your own webhook.
+- **Your webhook link is encrypted** in `settings.txt` for your Windows account. Never share that file.
+- **No tracking.** The app contacts nothing but your Discord webhook.
+
+<details>
+<summary><b>VirusTotal: 2 of 70</b></summary>
+
+<br>
+
+Two engines, Bkav Pro and Tamiza, flag the file with generic labels. The other 68 detected nothing, including Microsoft, Kaspersky, Bitdefender and ESET. The app is new and unsigned, takes pictures of a window and can click, and that can be enough for a generic warning. The full source is here, so you can check it and build it yourself.
+
+- [Full report](https://www.virustotal.com/gui/file/558613cebc2abba26ba7ae35091786d1c730b7210b8278b34e9e9c833ba4cbda)
+- SHA-256: `558613cebc2abba26ba7ae35091786d1c730b7210b8278b34e9e9c833ba4cbda`
+
+</details>
+
+## Good to Know
+
+- An open menu or a boss fight with bright effects can hide the gains and cause an alert.
+- With the camera far away the letters are tiny, and it misses about half of the gains.
+- The gain in an alert can have a wrong digit, because it is read from a picture.
+- Tested only on Windows 11.
+
+## Build from Source
+
+Nothing to install. The script uses the C# compiler that comes with Windows.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File build.ps1
+```
+
+| Path | What it is |
+|---|---|
+| `src/Core.cs` | The rules: what counts as a gain, when to alert, when to click |
+| `src/Screen.cs` | Takes and reads the pictures |
+| `src/Mouse.cs` | The right-click for Anti AFK |
+| `src/App.cs` | Settings, Discord messages and the watching itself |
+| `src/Window.cs`, `src/Eye.cs` | The window and the living eye |
+| `src/icon.py` | Makes the icon from `src/eyes.webp` (needs Python and Pillow) |
+
+To run every test, use `bash test/all.sh` in Git Bash. The tests open a small pretend game and take the mouse for a moment.
+
+---
+
+<div align="center">
+<sub>A fan project. Not affiliated with Roblox or Tale of Cultivation.</sub>
+</div>

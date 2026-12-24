@@ -1,0 +1,5 @@
+# Holds the encrypted webhook link and the Discord ID.
+settings.txt
+# Offered as a release, not as source.
+*.exe
+test/pictures/
