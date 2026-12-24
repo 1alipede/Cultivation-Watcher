@@ -21,7 +21,7 @@
 | **Qi and Physique** | Reads the gains that float above your character |
 | **In the background** | Works while other windows cover the game, as long as it is not minimized |
 | **Discord alerts** | A ping with a picture of your game when something is wrong |
-| **Anti AFK** | An optional right-click before the 20-minute idle kick |
+| **Anti AFK** | An optional right-click before the 20-minute idle kick. If you use another window, the game comes to the front for about a third of a second, then your window is back. Keep Roblox open, not minimized |
 | **Energy ring** | Full after each gain, empty when the alert goes out |
 | **Living eye** | Shows on the taskbar whether you are training |
 | **Stay on top** | Pin the window above all others |
@@ -45,6 +45,8 @@ The eye in the window and on the taskbar shows the state at a glance.
 | **Asleep** | **Watching** | **Alarm** | **Blind** |
 | Not started | Blinks and looks around | You stopped, or Roblox closed | Roblox is minimized |
 
+**Alarm** and **Blind** appear when the alert goes out, after the time you set in **Alert After**. Until then the eye stays on **Watching**.
+
 ## Discord Alerts
 
 <img src="docs/alerts.png" alt="The six messages that the app sends to Discord" width="100%">
@@ -65,8 +67,10 @@ Off until you turn it on. Choose 1 to 18 minutes.
 
 - It uses a **right-click**, because a left click could press a button in the game.
 - The countdown starts over while you play, so it does not click then.
-- If you use another window, it waits for a short pause. Then the game comes to the front for about a third of a second, and your window and mouse go back to where they were.
-- It runs only after you press **Start**, and not while the game is minimized.
+- If you use another window, it waits until you leave the mouse and keyboard alone for 2 seconds, for up to about a minute. After that it clicks anyway, and a key you press at that moment can go to the game.
+- For the click, the game comes to the front for about a third of a second, and your window and mouse go back to where they were.
+- It runs only after you press **Start**.
+- **It cannot click while Roblox is minimized**, so Roblox can still kick you. Leave the game open behind your other windows.
 
 > [!WARNING]
 > Roblox or the game may not allow automatic clicking. Check the rules first. You use this at your own risk.
@@ -92,11 +96,20 @@ The app takes a picture of the game window with **Windows Graphics Capture** and
 - **No tracking.** The app contacts nothing but your Discord webhook.
 
 <details>
-<summary><b>VirusTotal</b></summary>
+<summary><b>VirusTotal: 4 of 67</b></summary>
 
 <br>
 
-The app is new and unsigned, takes pictures of a window and can click. That can be enough for a generic warning from a few engines. The full source is here, so you can check it and build it yourself.
+Scanned on December 25, 2026. Four engines flag this version, and the other 63 detected nothing, including Kaspersky, BitDefender, ESET and Malwarebytes.
+
+| Engine | Label |
+|---|---|
+| Microsoft | `Trojan:Win32/Wacatac.B!ml` |
+| Bkav Pro | `W32.Malware.19381A15` |
+| SecureAge | `Malicious` |
+| Tamiza | `ML:MSIL/Generic.T5` |
+
+Because of the Microsoft label, Windows may block or remove the download. The app is new and unsigned, takes pictures of a window and can click, which is a likely reason for generic labels like these. The full source is here, so you can check it and build it yourself.
 
 - [Full report for this version](https://www.virustotal.com/gui/file/b29e65953e7dde79488694dc3c8dafe40f77c423bbcadebceee0ad2d00b83926)
 - SHA-256: `b29e65953e7dde79488694dc3c8dafe40f77c423bbcadebceee0ad2d00b83926`
