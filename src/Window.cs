@@ -1,7 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
 using System.Drawing.Text;
 using System.IO;
 using System.Linq;
@@ -149,7 +151,11 @@ public class App : Form
     readonly GlowButton start, test;
     readonly System.Windows.Forms.Timer clock = new System.Windows.Forms.Timer { Interval = 50 };
     readonly float k;
-    Bitmap ground;
+    Bitmap ground, shade;
+    /// <summary>The real time since the last tick. Windows is often late.</summary>
+    readonly Stopwatch since = Stopwatch.StartNew();
+    /// <summary>The eye as the window shows it.</summary>
+    int eyeShown;
     Runner runner;
 
     State state;
@@ -167,6 +173,8 @@ public class App : Form
         using (Graphics g = CreateGraphics()) k = Math.Min(g.DpiX / 96f, Screen.PrimaryScreen.WorkingArea.Height / (float)(H + 10));
         Text = "Cultivation Watcher"; AutoScaleMode = AutoScaleMode.None; FormBorderStyle = FormBorderStyle.None; StartPosition = FormStartPosition.CenterScreen;
         BackColor = Ink.Back; DoubleBuffered = true; ClientSize = new Size(P(W), P(H));
+        // Room for one picture of the whole window, so that Windows does not make a new one each time.
+        BufferedGraphicsManager.Current.MaximumBuffer = new Size(ClientSize.Width + 1, ClientSize.Height + 1);
         using (Stream s = typeof(App).Assembly.GetManifestResourceStream("icon.ico")) Icon = new Icon(s);
         seconds = new Slider(k, 15, 300, 5, " s") { AccessibleName = "Seconds without a gain before the alert" };
         minutes = new Slider(k, AntiAfk.Least, AntiAfk.Most, 1, " min") { AccessibleName = "Minutes between two clicks" };
@@ -185,28 +193,45 @@ public class App : Form
         start.Click += (s, e) => Toggle();
         test.Click += (s, e) => TryOut();
         FormClosing += (s, e) => { clock.Stop(); if (runner != null) runner.Stop(); };
-        Disposed += (s, e) => { clock.Dispose(); if (runner != null) runner.Stop(); eye.Free(); tip.Dispose(); };
+        Disposed += (s, e) => { clock.Dispose(); if (runner != null) runner.Stop(); eye.Free(); tip.Dispose(); if (ground != null) ground.Dispose(); if (shade != null) shade.Dispose(); };
         clock.Tick += (s, e) => Tick();
-        // Slower while another window, such as the game, is in use.
         clock.Start();
         ActiveControl = start;
     }
 
-    void Tick()
+    void Tick() { double past = Math.Min(1, since.Elapsed.TotalSeconds); since.Restart(); Go(past); }
+
+    /// <summary>Goes on by some seconds, and draws only what changed and can be seen.</summary>
+    void Go(double past)
     {
-        double past = clock.Interval / 1000.0;
-        bool hidden = WindowState == FormWindowState.Minimized;
-        if (eye.Tick(past, state != null && state.Alarm ? (state.View == View.Minimized ? EyeMood.Blind : EyeMood.Alarm) : runner != null || state != null ? EyeMood.Watching : EyeMood.Asleep))
+        bool hidden = WindowState == FormWindowState.Minimized, on = runner != null || state != null;
+        if (eye.Tick(past, state != null && state.Alarm ? (state.View == View.Minimized ? EyeMood.Blind : EyeMood.Alarm) : on ? EyeMood.Watching : EyeMood.Asleep))
         {
             // On the taskbar too: 1 is the large icon, 0 the small one.
             SendMessage(Handle, 0x80, (IntPtr)1, eye.ToIcon(SystemInformation.IconSize.Width));
             SendMessage(Handle, 0x80, IntPtr.Zero, eye.ToIcon(SystemInformation.SmallIconSize.Width));
-            if (!hidden) Invalidate(Area(6, 4, 38, 38));
         }
-        turn += past; flash *= .88;
-        if (!hidden) Invalidate(Area(60, 50, 320, 300));
-        int next = eye.Busy || ActiveForm == this ? 50 : 200;
+        Rectangle face = Area(6, 4, 38, 38), ring = Area(80, 46, 280, 278);
+        if (!hidden && eye.Key != eyeShown && Seen(face)) { eyeShown = eye.Key; Invalidate(face); }
+        // As much as .88 for each twentieth of a second.
+        flash *= Math.Pow(.88, past * 20);
+        bool moves = !hidden && (on || eye.Busy || Active) && Seen(ring);
+        if (moves) { turn += past; Invalidate(ring); }
+        // About 30 pictures a second while something moves, and few looks while nobody sees it.
+        int next = moves ? 30 : eye.Busy ? 50 : 200;
         if (clock.Interval != next) clock.Interval = next;
+    }
+
+    internal virtual bool Active { get { return ActiveForm == this; } }
+
+    [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(Point p);
+    [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h, int kind);
+    /// <summary>False when other windows cover this whole part, so nobody would see it move.</summary>
+    internal virtual bool Seen(Rectangle part)
+    {
+        for (int n = 0; n < 25; n++)
+            if (GetAncestor(WindowFromPoint(PointToScreen(new Point(part.X + part.Width * (1 + 2 * (n % 5)) / 10, part.Y + part.Height * (1 + 2 * (n / 5)) / 10))), 2) == Handle) return true;
+        return false;
     }
 
     int P(float n) { return (int)Math.Round(n * k); }
@@ -261,7 +286,7 @@ public class App : Form
     /// <summary>What never changes, drawn only once.</summary>
     Bitmap Ground()
     {
-        Bitmap b = new Bitmap(ClientSize.Width, ClientSize.Height);
+        Bitmap b = new Bitmap(ClientSize.Width, ClientSize.Height, PixelFormat.Format32bppPArgb);
         using (Graphics g = Graphics.FromImage(b))
         {
             Ink.Smooth(g); g.Clear(Ink.Back); g.ScaleTransform(k, k);
@@ -294,12 +319,31 @@ public class App : Form
     {
         Graphics g = e.Graphics;
         if (ground == null) ground = Ground();
-        g.DrawImageUnscaled(ground, 0, 0);
+        g.InterpolationMode = InterpolationMode.NearestNeighbor; g.CompositingMode = CompositingMode.SourceCopy;
+        g.DrawImage(ground, e.ClipRectangle, e.ClipRectangle, GraphicsUnit.Pixel);
+        g.CompositingMode = CompositingMode.SourceOver;
         Ink.Smooth(g); g.ScaleTransform(k, k);
         Color mood = Mood();
-        Bar(g);
-        if (e.ClipRectangle.IntersectsWith(Area(60, 50, 320, 300))) Ring(g, mood);
-        if (e.ClipRectangle.Bottom > P(320)) Facts(g, mood);
+        if (e.ClipRectangle.Top < P(44)) Bar(g);
+        if (e.ClipRectangle.IntersectsWith(Area(80, 46, 280, 278))) Ring(g, mood);
+        if (e.ClipRectangle.Bottom > P(326)) Facts(g, mood);
+    }
+
+    /// <summary>Soft and dark, so that the letters stand out from the sign and the sparks. Slow to draw, so it is drawn only once.</summary>
+    void Shade(Graphics g)
+    {
+        const float R = 88; int x = (int)((Core.X - R) * k) - 1, y = (int)((Core.Y - R) * k) - 1, size = (int)(2 * R * k) + 4;
+        if (shade == null)
+        {
+            shade = new Bitmap(size, size, PixelFormat.Format32bppPArgb);
+            using (Graphics to = Graphics.FromImage(shade)) using (GraphicsPath p = new GraphicsPath())
+            {
+                Ink.Smooth(to); to.TranslateTransform(-x, -y); to.ScaleTransform(k, k); p.AddEllipse(Round(R));
+                using (PathGradientBrush b = new PathGradientBrush(p) { CenterColor = Ink.Fade(Ink.Back, .8), SurroundColors = new[] { Ink.Fade(Ink.Back, 0) } }) to.FillPath(b, p);
+            }
+        }
+        GraphicsState old = g.Save(); g.ResetTransform(); g.PixelOffsetMode = PixelOffsetMode.None;
+        g.DrawImage(shade, new Rectangle(x, y, size, size), 0, 0, size, size, GraphicsUnit.Pixel); g.Restore(old);
     }
 
     void Bar(Graphics g)
@@ -330,11 +374,10 @@ public class App : Form
         double left = !on ? 0 : state == null ? 1 : alarm ? 0 : Math.Max(0, 1 - quiet / seconds.Number);
         double beat = .5 + .5 * Math.Sin(turn * (alarm ? 6 : 2));
 
-        for (int n = 0; n < 72; n++)
+        using (Pen bold = new Pen(Ink.Fade(mood, .7), 2)) using (Pen thin = new Pen(Ink.Fade(mood, .28), 1)) for (int n = 0; n < 72; n++)
         {
             double a = n * Math.PI / 36 + turn * (on ? .12 : .03); float far = n % 6 == 0 ? 134 : 129;
-            using (Pen p = new Pen(Ink.Fade(mood, n % 6 == 0 ? .7 : .28), n % 6 == 0 ? 2 : 1))
-                g.DrawLine(p, Core.X + 124 * (float)Math.Cos(a), Core.Y + 124 * (float)Math.Sin(a), Core.X + far * (float)Math.Cos(a), Core.Y + far * (float)Math.Sin(a));
+            g.DrawLine(n % 6 == 0 ? bold : thin, Core.X + 124 * (float)Math.Cos(a), Core.Y + 124 * (float)Math.Sin(a), Core.X + far * (float)Math.Cos(a), Core.Y + far * (float)Math.Sin(a));
         }
         using (Pen back = new Pen(Color.FromArgb(26, 33, 45), 11)) g.DrawEllipse(back, Round(108));
         float sweep = (float)(360 * left);
@@ -347,7 +390,7 @@ public class App : Form
             double end = (sweep - 90) * Math.PI / 180;
             using (SolidBrush b = new SolidBrush(Color.White)) g.FillEllipse(b, Core.X + 108 * (float)Math.Cos(end) - 4, Core.Y + 108 * (float)Math.Sin(end) - 4, 8, 8);
         }
-        for (int n = 0; n < 3; n++) using (Pen p = new Pen(Ink.Fade(mood, on ? .5 : .25), 1.5f)) g.DrawArc(p, Round(94), (float)(-turn * 22 + n * 120), 62);
+        using (Pen p = new Pen(Ink.Fade(mood, on ? .5 : .25), 1.5f)) for (int n = 0; n < 3; n++) g.DrawArc(p, Round(94), (float)(-turn * 22 + n * 120), 62);
         // Energy that flows into the core while the gains come.
         if (on && !alarm) for (int n = 0; n < 16; n++)
         {
@@ -358,12 +401,7 @@ public class App : Form
 
         string big = !on ? "IDLE" : state == null ? "LINKING" : alarm ? (state.View == View.Closed ? "NO GAME" : state.View == View.Minimized ? "NO VIEW" : "STOPPED") : state.Gain == null ? (state.Seen || state.Kind != null ? "TRAINING" : "WAITING") : state.Gain.Split(' ')[0];
         string small = !on ? "NOT WATCHING" : state == null ? "FINDING THE GAME" : alarm ? "FOR " + Long(quiet) : state.Kind == null ? (state.Seen ? "GAIN SEEN" : "FOR A GAIN") : state.Kind.ToUpperInvariant();
-        // A soft shade, so that the letters stand out from the sign and the sparks.
-        using (GraphicsPath p = new GraphicsPath())
-        {
-            p.AddEllipse(Round(88));
-            using (PathGradientBrush b = new PathGradientBrush(p) { CenterColor = Ink.Fade(Ink.Back, .8), SurroundColors = new[] { Ink.Fade(Ink.Back, 0) } }) g.FillPath(b, p);
-        }
+        Shade(g);
         float fit = big.Length > 8 ? 30 : 35;
         using (Font f = Ink.Font(fit, true)) Ink.Spaced(g, big, f, !on ? Ink.Dim : alarm ? mood : Ink.Text, Core.X, Core.Y - 32, 0, .5f);
         using (Font f = Ink.Font(13, true)) Ink.Spaced(g, small, f, mood, Core.X, Core.Y + 10, 3, .5f);
@@ -413,7 +451,7 @@ public class App : Form
     public void Preview(State s)
     {
         for (int n = 0; n < 60; n++) Show(new State { Seen = s.Alerted ? n < 38 : n % 13 != 5, Kind = s.Kind, LastGain = DateTime.Now });
-        Show(s); began = DateTime.Now.AddMinutes(-83); start.Text = "Stop"; turn = 3.3; flash = s.Seen ? .5 : 0; for (int n = 0; n < 20; n++) Tick();
+        Show(s); began = DateTime.Now.AddMinutes(-83); start.Text = "Stop"; flash = s.Seen ? .5 : 0; for (int n = 0; n < 20; n++) Go(.05); turn = 4.3; since.Restart();
     }
 
     /// <summary>Works at once, also in the middle of watching. `save`: also for the next time.</summary>

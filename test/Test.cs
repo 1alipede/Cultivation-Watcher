@@ -40,6 +40,28 @@ class FakeGame : Form
     }
 }
 
+/// <summary>The real window, but fully see-through, also for clicks, and it never takes the keyboard. Windows still draws it.</summary>
+class Ghost : App
+{
+    public bool Covered, InUse;
+    public int Drawn, Icons;
+    public Ghost() { StartPosition = FormStartPosition.Manual; Location = Point.Empty; ShowInTaskbar = false; Opacity = 0; }
+    protected override bool ShowWithoutActivation { get { return true; } }
+    protected override CreateParams CreateParams { get { CreateParams p = base.CreateParams; p.ExStyle |= 0x080800A0; return p; } }
+    internal override bool Active { get { return InUse; } }
+    internal override bool Seen(Rectangle part) { return !Covered; }
+    protected override void OnPaint(PaintEventArgs e) { Drawn++; base.OnPaint(e); }
+    protected override void WndProc(ref Message m) { if (m.Msg == 0x80) Icons++; base.WndProc(ref m); }
+}
+
+/// <summary>Almost see-through, so that nobody notices it, but Windows still finds it at a point of the screen.</summary>
+class Faint : App
+{
+    public Faint() { StartPosition = FormStartPosition.Manual; Location = Point.Empty; ShowInTaskbar = false; Opacity = .005; }
+    protected override bool ShowWithoutActivation { get { return true; } }
+    protected override CreateParams CreateParams { get { CreateParams p = base.CreateParams; p.ExStyle |= 0x08080088; return p; } }
+}
+
 class Test
 {
     [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr h, int m, IntPtr w, IntPtr l);
@@ -78,6 +100,60 @@ class Test
     }
 
     [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+
+    const System.Reflection.BindingFlags Mine = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+    static T Get<T>(App w, string name) { return (T)typeof(App).GetField(name, Mine).GetValue(w); }
+    static void Set(App w, string name, object to) { typeof(App).GetField(name, Mine).SetValue(w, to); }
+    static void Pump(int ms) { Stopwatch t = Stopwatch.StartNew(); while (t.ElapsedMilliseconds < ms) { Application.DoEvents(); Thread.Sleep(5); } }
+    static int Pictures(Ghost w) { Pump(300); w.Drawn = 0; Pump(700); return w.Drawn; }
+    static void Smooth(int pictures, string what) { Is(pictures >= 17 && pictures <= 26, true, "smooth " + what + ", " + pictures + " pictures in 0.7 s"); }
+
+    /// <summary>How often the window draws itself, and that it does not while nobody can see it.</summary>
+    static void Drawing(State gain, State stopped)
+    {
+        using (Ghost w = new Ghost())
+        {
+            w.Show(); Is(Pictures(w), 0, "idle beside another window: draws nothing");
+            w.InUse = true; Smooth(Pictures(w), "while it is in use"); w.InUse = false;
+            w.Preview(gain); int beside = Pictures(w); Smooth(beside, "beside another window");
+
+            // As fast as the time goes, also when Windows is late.
+            double from = Get<double>(w, "turn"); while (Get<double>(w, "turn") == from) Application.DoEvents();
+            from = Get<double>(w, "turn"); Set(w, "flash", 1.0); Stopwatch t = Stopwatch.StartNew(); Pump(100); double fade = Get<double>(w, "flash") / Math.Pow(.88, t.Elapsed.TotalSeconds / .05);
+            Thread.Sleep(400); Pump(300); double moved = (Get<double>(w, "turn") - from) / t.Elapsed.TotalSeconds;
+            Is(moved > .9 && moved < 1.1, true, "moves as fast as the time goes, " + moved.ToString("0.00")); Is(fade > .8 && fade < 1.25, true, "a flash fades as fast as before, " + fade.ToString("0.00"));
+
+            // Covered or minimized: no picture of the window, but the eye on the taskbar goes on.
+            w.Covered = true; Is(Pictures(w), 0, "covered: draws nothing"); Blinks(w, "covered");
+            w.Covered = false; Smooth(Pictures(w), "when it is seen again");
+            ShowWindow(w.Handle, 7); Is(w.WindowState, FormWindowState.Minimized, "is minimized"); int asked = 0; w.Invalidated += (s, e) => asked++;
+            Is(Pictures(w) + asked, 0, "minimized: draws nothing"); Blinks(w, "minimized");
+            w.Preview(stopped); w.Icons = 0; Pump(1300); Is(w.Icons >= 4, true, "minimized: the eye on the taskbar flashes, " + w.Icons / 2 + " times");
+            ShowWindow(w.Handle, 4); Smooth(Pictures(w), "after it was minimized");
+
+            double best = 99, all = 0; w.Preview(gain); Application.DoEvents();
+            for (int n = 0; n < 60; n++) { t = Stopwatch.StartNew(); typeof(App).GetMethod("Tick", Mine).Invoke(w, null); w.Update(); best = Math.Min(best, t.Elapsed.TotalMilliseconds); all += t.Elapsed.TotalMilliseconds; }
+            // The quickest one counts, because other programs slow the rest down.
+            Console.WriteLine("beside another window: " + beside + " pictures in 0.7 s. One picture of " + w.Width + " x " + w.Height + ": " + (all / 60).ToString("0.0") + " ms, the quickest " + best.ToString("0.0") + " ms"); Is(best < 4, true, "a picture is quick to draw");
+        }
+        // The real question to Windows, with one window over the other. Only for a moment, because a click there would be lost.
+        using (Faint under = new Faint()) using (Faint over = new Faint())
+        {
+            Rectangle part = new Rectangle(20, 60, under.Width - 40, 200);
+            under.Show(); bool free = under.Seen(part);
+            over.Show(); SetWindowPos(under.Handle, over.Handle, 0, 0, 0, 0, 0x13); bool covered = under.Seen(part);
+            over.Left = under.Width / 2; bool half = under.Seen(part); over.Hide(); under.Hide();
+            Is(free + " " + covered + " " + half, "True False True", "knows when another window covers it, wholly or in part");
+        }
+    }
+    static void Blinks(Ghost w, string how)
+    {
+        Eye eye = Get<Eye>(w, "eye"); typeof(Eye).GetField("time", Mine).SetValue(eye, 2.1); w.Icons = 0; bool shut = false;
+        for (int n = 0; n < 100; n++) { Pump(10); if (eye.Open == 0) shut = true; }
+        Is(shut && w.Icons >= 4, true, how + ": the eye on the taskbar blinks");
+    }
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int how);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hh, uint flags);
 
     static void Afk()
     {
@@ -214,7 +290,7 @@ class Test
             // The cross of the window, pressed with real messages, while the clock runs and Start is on.
             foreach (bool on in new[] { false, true })
             {
-                App w = new App { StartPosition = FormStartPosition.Manual, Location = new Point(-3000, 0), ShowInTaskbar = false }; w.Show(); pump(6);
+                App w = new Ghost(); w.Show(); pump(6);
                 var own = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
                 if (on) { ((TextBox)typeof(App).GetField("link", own).GetValue(w)).Text = "https://discord.com/api/webhooks/123456789012345678/" + new string('a', 68); ((TextBox)typeof(App).GetField("ping", own).GetValue(w)).Text = ""; typeof(App).GetMethod("Toggle", own).Invoke(w, null); pump(30); }
                 float k = (float)typeof(App).GetField("k", own).GetValue(w); IntPtr at = (IntPtr)(((int)(22 * k) << 16) | (int)(413 * k));
@@ -268,6 +344,7 @@ class Test
                     Console.WriteLine("one drawing: " + t.ElapsedMilliseconds / 40.0 + " ms");
                 }
             }
+            Drawing(states["qi"], states["stopped"]);
             using (Bitmap b = new Bitmap(1180, 330)) using (Graphics g = Graphics.FromImage(b))
             {
                 g.Clear(Color.FromArgb(32, 34, 40)); int x = 10;

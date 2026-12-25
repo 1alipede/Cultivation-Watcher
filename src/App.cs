@@ -11,7 +11,7 @@ using System.Threading;
 
 [assembly: System.Reflection.AssemblyTitle("Cultivation Watcher")]
 [assembly: System.Reflection.AssemblyProduct("Cultivation Watcher")]
-[assembly: System.Reflection.AssemblyVersion("1.0.1.0")]
+[assembly: System.Reflection.AssemblyVersion("1.0.2.0")]
 
 /// <summary>What the user filled in. The webhook link is saved so that only this Windows user can read it.</summary>
 public class Settings
