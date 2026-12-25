@@ -33,6 +33,9 @@
 3. Enter your **Discord ID** if you want to be pinged. To copy it, turn on **Developer Mode** in Discord, right-click your name and choose **Copy User ID**.
 4. Press **Send a Test**, then **Start**.
 
+> [!WARNING]
+> **Microsoft Defender flags version 1.0.2** as `Trojan:Win32/Wacatac.B!ml`, so Windows may block or delete the download. This looks like a false alarm. [Why, and what you can do](#why-antivirus-programs-flag-it).
+
 > [!TIP]
 > Zoom in until you can easily read the gains yourself, and close the game's menus. The app reads the same picture that you see.
 
@@ -109,25 +112,32 @@ The app takes a picture of the game window with **Windows Graphics Capture** and
 - **Your webhook link is encrypted** in `settings.txt` for your Windows account. Never share that file.
 - **No tracking.** The app contacts nothing but your Discord webhook.
 
-<details>
-<summary><b>VirusTotal: 3 of 69</b></summary>
+## Why Antivirus Programs Flag It
 
-<br>
-
-Version 1.0.1, scanned on December 25, 2026. Three engines flag it, and the other 66 detected nothing, including Microsoft, Kaspersky, BitDefender, ESET and Malwarebytes.
+On VirusTotal, 4 of 70 engines flag version 1.0.2, and one of them is Microsoft. The other 66 detected nothing, including Kaspersky, BitDefender, ESET and Malwarebytes. Scanned on December 25, 2026.
 
 | Engine | Label |
 |---|---|
-| Bkav Pro | `W32.Malware.D619AAC2` |
+| Microsoft | `Trojan:Win32/Wacatac.B!ml` |
+| Bkav Pro | `W32.Malware.57D3E6BC` |
 | SecureAge | `Malicious` |
 | Tamiza | `ML:MSIL/Generic.T5` |
 
-Microsoft flagged version 1.0.0, but not this one. The app is new and unsigned, takes pictures of a window and can click, which is a likely reason for generic labels like these. The full source is here, so you can check it and build it yourself.
+**Why this looks like a false alarm**
 
-- [Full report for this version](https://www.virustotal.com/gui/file/8b1f296d95c6940161f73681bbacdd54effc4ae30b8722a6132920e85d326b77)
-- SHA-256: `8b1f296d95c6940161f73681bbacdd54effc4ae30b8722a6132920e85d326b77`
+- The `!ml` in the Microsoft label stands for machine learning: a model rated the file as suspicious. It is not a match with a known virus.
+- The app is new and not signed. It also takes pictures of a window, sends them to Discord and can click. Harmful programs do such things too, so a model can easily mistake it for one. Here they are the features of the app, and they only do what this page describes.
+- Microsoft did not flag version 1.0.1. The app itself changed only in how its window is drawn.
 
-</details>
+**What you can do**
+
+- **Check it.** The full source is in this repository, and you can [build the app yourself](#build-from-source).
+- **Use version 1.0.1.** [It works the same](https://github.com/1alipede/Cultivation-Watcher/releases/tag/v1.0.1), but its animations are less smooth. Microsoft did not flag it on December 25, 2026.
+- **Do not turn your antivirus off for it.** If you are not sure, do not use the app.
+
+[Full report for version 1.0.2](https://www.virustotal.com/gui/file/d52587b5686fc7884553c57648479c087bdec050943c4e39d61e4888d019e5de). Only a file with this SHA-256 is the original:
+
+`d52587b5686fc7884553c57648479c087bdec050943c4e39d61e4888d019e5de`
 
 ## Good to Know
 
